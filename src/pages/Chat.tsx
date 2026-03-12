@@ -82,7 +82,7 @@ const Chat = () => {
       )}
 
       {/* Messages */}
-      <ScrollArea className="flex-1 px-4 py-4" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto px-4 py-4" ref={scrollRef}>
         <div className="space-y-3 max-w-2xl mx-auto">
           <AnimatePresence initial={false}>
             {messages.map((msg) => {
