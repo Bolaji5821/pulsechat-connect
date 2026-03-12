@@ -37,8 +37,9 @@ const Chat = () => {
   }, [username, navigate]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [messages, typingUsers]);
 
