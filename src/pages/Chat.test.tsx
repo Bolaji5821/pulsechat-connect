@@ -15,6 +15,8 @@ vi.mock("@/hooks/useChat", () => ({
       { id: "2", sender: "TestUser", text: "Hi there!", timestamp: new Date().toISOString() },
     ],
     connected: true,
+    loading: false,
+    error: null,
     typingUsers: [],
     newMessageId: null,
     sendMessage: mockSendMessage,

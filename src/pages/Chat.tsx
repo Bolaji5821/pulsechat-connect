@@ -5,7 +5,8 @@ import { useChat } from "@/hooks/useChat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessageCircle, Send, WifiOff } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MessageCircle, Send, WifiOff, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -23,12 +24,22 @@ const TypingIndicator = ({ users }: { users: string[] }) => {
   );
 };
 
+const MessageSkeleton = () => (
+  <div className="space-y-3 max-w-2xl mx-auto p-4">
+    {[...Array(5)].map((_, i) => (
+      <div key={i} className={`flex ${i % 2 === 0 ? "justify-start" : "justify-end"}`}>
+        <Skeleton className={`h-14 rounded-2xl ${i % 2 === 0 ? "w-[60%]" : "w-[50%]"}`} />
+      </div>
+    ))}
+  </div>
+);
+
 const Chat = () => {
   const { username } = useUser();
   const navigate = useNavigate();
-  const { messages, connected, typingUsers, newMessageId, sendMessage, emitTyping } = useChat(username);
+  const { messages, connected, loading, error, typingUsers, newMessageId, sendMessage, emitTyping } = useChat(username);
   const [input, setInput] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!username) {
@@ -37,10 +48,7 @@ const Chat = () => {
   }, [username, navigate]);
 
   useEffect(() => {
-    const el = scrollRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingUsers]);
 
   const handleSend = (e: React.FormEvent) => {
@@ -74,51 +82,64 @@ const Chat = () => {
       </header>
 
       {/* Disconnected banner */}
-      {!connected && (
+      {!connected && !loading && (
         <div className="flex items-center gap-2 px-4 py-2 bg-destructive/10 text-destructive text-sm">
           <WifiOff className="w-4 h-4" />
           Disconnected — trying to reconnect…
         </div>
       )}
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4" ref={scrollRef}>
-        <div className="space-y-3 max-w-2xl mx-auto">
-          <AnimatePresence initial={false}>
-            {messages.map((msg) => {
-              const isOwn = msg.sender === username;
-              return (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`flex ${isOwn ? "justify-end" : "justify-start"} ${
-                    newMessageId === msg.id ? "animate-pulse-message" : ""
-                  }`}
-                  data-testid="chat-message"
-                >
-                  <div
-                    className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
-                      isOwn
-                        ? "bg-chat-sent text-chat-sent-foreground rounded-br-md"
-                        : "bg-chat-received text-chat-received-foreground rounded-bl-md"
-                    }`}
-                  >
-                    {!isOwn && (
-                      <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender}</p>
-                    )}
-                    <p>{msg.text}</p>
-                    <p className={`text-[10px] mt-1 ${isOwn ? "text-chat-sent-foreground/60" : "text-muted-foreground"}`}>
-                      {format(new Date(msg.timestamp), "h:mm a")}
-                    </p>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-          <TypingIndicator users={filteredTyping} />
+      {/* Error banner */}
+      {error && (
+        <div className="flex items-center gap-2 px-4 py-2 bg-destructive/10 text-destructive text-sm">
+          <AlertCircle className="w-4 h-4" />
+          {error}
         </div>
-      </div>
+      )}
+
+      {/* Messages */}
+      <ScrollArea className="flex-1">
+        {loading ? (
+          <MessageSkeleton />
+        ) : (
+          <div className="space-y-3 max-w-2xl mx-auto px-4 py-4">
+            <AnimatePresence initial={false}>
+              {messages.map((msg) => {
+                const isOwn = msg.sender === username;
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`flex ${isOwn ? "justify-end" : "justify-start"} ${
+                      newMessageId === msg.id ? "animate-pulse-message" : ""
+                    }`}
+                    data-testid="chat-message"
+                  >
+                    <div
+                      className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
+                        isOwn
+                          ? "bg-chat-sent text-chat-sent-foreground rounded-br-md"
+                          : "bg-chat-received text-chat-received-foreground rounded-bl-md"
+                      }`}
+                    >
+                      {!isOwn && (
+                        <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender}</p>
+                      )}
+                      <p>{msg.text}</p>
+                      <p className={`text-[10px] mt-1 ${isOwn ? "text-chat-sent-foreground/60" : "text-muted-foreground"}`}>
+                        {format(new Date(msg.timestamp), "h:mm a")}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+            <TypingIndicator users={filteredTyping} />
+            <div ref={bottomRef} />
+          </div>
+        )}
+      </ScrollArea>
 
       {/* Input */}
       <form onSubmit={handleSend} className="flex items-center gap-2 px-4 py-3 border-t border-border bg-card">
@@ -128,8 +149,9 @@ const Chat = () => {
           onChange={handleInputChange}
           className="flex-1 h-11 text-base"
           data-testid="message-input"
+          disabled={loading}
         />
-        <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={!input.trim()} data-testid="send-button">
+        <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={!input.trim() || loading} data-testid="send-button">
           <Send className="w-5 h-5" />
         </Button>
       </form>
