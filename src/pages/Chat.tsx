@@ -118,7 +118,7 @@ const Chat = () => {
           </AnimatePresence>
           <TypingIndicator users={filteredTyping} />
         </div>
-      </ScrollArea>
+      </div>
 
       {/* Input */}
       <form onSubmit={handleSend} className="flex items-center gap-2 px-4 py-3 border-t border-border bg-card">
