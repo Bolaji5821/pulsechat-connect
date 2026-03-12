@@ -6,6 +6,8 @@ import type { ChatMessage } from "@/types";
 export function useChat(username: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [newMessageId, setNewMessageId] = useState<string | null>(null);
   const typingTimeout = useRef<ReturnType<typeof setTimeout>>();
@@ -14,8 +16,15 @@ export function useChat(username: string) {
     const socket = getSocket();
     socket.connect();
 
-    socket.on("connect", () => setConnected(true));
+    socket.on("connect", () => {
+      setConnected(true);
+      setError(null);
+    });
     socket.on("disconnect", () => setConnected(false));
+    socket.on("connect_error", () => {
+      setError("Unable to connect to server");
+      setConnected(false);
+    });
 
     socket.on("message", (msg: ChatMessage) => {
       setMessages((prev) => [...prev, msg]);
@@ -35,7 +44,8 @@ export function useChat(username: string) {
       .then((data: ChatMessage[]) => setMessages(data))
       .catch(() => {
         // API not available, use empty state
-      });
+      })
+      .finally(() => setLoading(false));
 
     return () => {
       disconnectSocket();
@@ -65,5 +75,5 @@ export function useChat(username: string) {
     socket.emit("typing", username);
   }, [username]);
 
-  return { messages, connected, typingUsers, newMessageId, sendMessage, emitTyping };
+  return { messages, connected, loading, error, typingUsers, newMessageId, sendMessage, emitTyping };
 }
