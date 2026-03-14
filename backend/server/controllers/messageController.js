@@ -1,5 +1,5 @@
 const { validationResult } = require('express-validator');
-const { db } = require('../db');
+const db = require('../db');
 
 const checkUsername = (req, res) => {
   const { username } = req.params;

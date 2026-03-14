@@ -32,7 +32,7 @@ A real-time 1-to-1 chat application built with React, Node.js, Socket.io, and SQ
 1. **Clone the repository**:
    ```bash
    git clone <repository-url>
-   cd pulsechat-connect-1
+   cd pulsechat-connect
    ```
 
 2. **Start the entire stack**:

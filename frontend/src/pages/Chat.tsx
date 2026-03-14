@@ -300,6 +300,7 @@ const Chat = () => {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className={`flex ${isOwn ? "justify-end" : "justify-start"}`}
+                      data-testid="chat-message"
                     >
                       <div
                         className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
@@ -334,12 +335,14 @@ const Chat = () => {
             onChange={handleInputChange}
             className="flex-1 h-11 text-base bg-gray-900 border-lime-400/20 text-white placeholder:text-gray-500 focus:border-lime-400/50"
             disabled={!receiver}
+            data-testid="message-input"
           />
           <Button 
             type="submit" 
             size="icon" 
             className="h-11 w-11 shrink-0 bg-lime-400 hover:bg-lime-500 text-black" 
             disabled={!input.trim() || !receiver}
+            data-testid="send-button"
           >
             <Send className="w-5 h-5" />
           </Button>

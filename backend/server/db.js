@@ -44,7 +44,5 @@ const initDb = () => {
   }
 };
 
-module.exports = {
-  db,
-  initDb,
-};
+db.initDb = initDb;
+module.exports = db;

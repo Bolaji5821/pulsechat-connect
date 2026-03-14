@@ -1,146 +1,119 @@
-const { io: ioClient } = require('socket.io-client');
-const { server, io } = require('../index');
+const { createServer } = require('http');
+const { Server } = require('socket.io');
+const ioClient = require('socket.io-client');
+const setupSocket = require('../socket');
 const db = require('../db');
 
-let clientSocket;
-const PORT = 5001;
+describe('Socket.io', () => {
+  let io, server, clientSocket;
+  const port = 5001;
 
-beforeAll((done) => {
-  if (!server.listening) {
-    server.listen(PORT, () => {
-      done();
+  beforeAll((done) => {
+    db.initDb();
+    server = createServer();
+    io = new Server(server);
+    setupSocket(io);
+    server.listen(port, () => {
+      clientSocket = ioClient(`http://localhost:${port}`, {
+        query: { username: 'Alice' }
+      });
+      clientSocket.on('connect', done);
     });
-  } else {
-    done();
-  }
-});
-
-afterAll((done) => {
-  io.close();
-  if (server.listening) {
-    server.close(() => {
-      done();
-    });
-  } else {
-    done();
-  }
-});
-
-beforeEach((done) => {
-  db.exec('DELETE FROM messages');
-  clientSocket = ioClient(`http://localhost:${PORT}`);
-  clientSocket.on('connect', done);
-});
-
-afterEach(() => {
-  if (clientSocket && clientSocket.connected) {
-    clientSocket.disconnect();
-  }
-});
-
-describe('Socket.io sendMessage event', () => {
-  it('should broadcast message when valid data is sent', (done) => {
-    const messageData = {
-      sender: 'Alice',
-      text: 'Hello World'
-    };
-
-    clientSocket.on('message', (data) => {
-      expect(data).toHaveProperty('id');
-      expect(data.sender).toBe('Alice');
-      expect(data.text).toBe('Hello World');
-      expect(data).toHaveProperty('timestamp');
-      done();
-    });
-
-    clientSocket.emit('sendMessage', messageData);
   });
 
-  it('should save message to database', (done) => {
-    const messageData = {
-      sender: 'Bob',
-      text: 'Test message'
-    };
-
-    clientSocket.on('message', () => {
-      const messages = db.prepare('SELECT * FROM messages').all();
-      expect(messages.length).toBeGreaterThanOrEqual(1);
-      const lastMessage = messages[messages.length - 1];
-      expect(lastMessage.sender).toBe('Bob');
-      expect(lastMessage.text).toBe('Test message');
-      done();
-    });
-
-    clientSocket.emit('sendMessage', messageData);
+  afterAll((done) => {
+    io.close();
+    clientSocket.close();
+    server.close(done);
   });
 
-  it('should emit error when sender is missing', (done) => {
-    const invalidData = {
-      text: 'Hello'
-    };
-
-    clientSocket.on('error', (data) => {
-      expect(data.message).toBe('Sender is required');
-      done();
-    });
-
-    clientSocket.emit('sendMessage', invalidData);
+  beforeEach(() => {
+    db.exec('DELETE FROM messages');
+    db.exec('DELETE FROM conversations');
   });
 
-  it('should emit error when text is missing', (done) => {
-    const invalidData = {
-      sender: 'Alice'
-    };
+  describe('sendMessage event', () => {
+    it('should create conversation and message', (done) => {
+      const messageData = {
+        sender: 'Alice',
+        receiver: 'Bob',
+        text: 'Hello World',
+        tempId: 'temp-123'
+      };
 
-    clientSocket.on('error', (data) => {
-      expect(data.message).toBe('Text is required');
-      done();
+      clientSocket.emit('sendMessage', messageData);
+
+      clientSocket.once('messageSent', (data) => {
+        expect(data.sender).toBe('Alice');
+        expect(data.receiver).toBe('Bob');
+        expect(data.text).toBe('Hello World');
+        expect(data.tempId).toBe('temp-123');
+        expect(data.conversation_id).toBeDefined();
+        done();
+      });
     });
 
-    clientSocket.emit('sendMessage', invalidData);
+    it('should emit error when receiver is missing', (done) => {
+      const invalidData = {
+        sender: 'Alice',
+        text: 'Hello'
+      };
+
+      clientSocket.emit('sendMessage', invalidData);
+
+      clientSocket.once('error', (data) => {
+        expect(data.message).toBe('Receiver is required');
+        done();
+      });
+    });
+
+    it('should emit error when text is too long', (done) => {
+      const invalidData = {
+        sender: 'Alice',
+        receiver: 'Bob',
+        text: 'a'.repeat(501)
+      };
+
+      clientSocket.emit('sendMessage', invalidData);
+
+      clientSocket.once('error', (data) => {
+        expect(data.message).toBe('Text must not exceed 500 characters');
+        done();
+      });
+    });
   });
 
-  it('should emit error when text exceeds 500 characters', (done) => {
-    const invalidData = {
-      sender: 'Alice',
-      text: 'a'.repeat(501)
-    };
+  describe('typing events', () => {
+    it('should emit typing event to receiver', (done) => {
+      const clientSocket2 = ioClient(`http://localhost:${port}`, {
+        query: { username: 'Bob' }
+      });
 
-    clientSocket.on('error', (data) => {
-      expect(data.message).toBe('Text must not exceed 500 characters');
-      done();
+      clientSocket2.on('connect', () => {
+        clientSocket2.on('typing', (data) => {
+          expect(data.sender).toBe('Alice');
+          clientSocket2.close();
+          done();
+        });
+
+        clientSocket.emit('typing', { sender: 'Alice', receiver: 'Bob' });
+      });
     });
 
-    clientSocket.emit('sendMessage', invalidData);
-  });
-});
+    it('should emit stopTyping event to receiver', (done) => {
+      const clientSocket2 = ioClient(`http://localhost:${port}`, {
+        query: { username: 'Bob' }
+      });
 
-describe('Socket.io typing events', () => {
-  it('should broadcast typing event to other clients', (done) => {
-    const clientSocket2 = ioClient(`http://localhost:5001`);
+      clientSocket2.on('connect', () => {
+        clientSocket2.on('stopTyping', (data) => {
+          expect(data.sender).toBe('Alice');
+          clientSocket2.close();
+          done();
+        });
 
-    clientSocket2.on('typing', (user) => {
-      expect(user).toBe('Alice');
-      clientSocket2.disconnect();
-      done();
+        clientSocket.emit('stopTyping', { sender: 'Alice', receiver: 'Bob' });
+      });
     });
-
-    setTimeout(() => {
-      clientSocket.emit('typing', { sender: 'Alice' });
-    }, 100);
-  });
-
-  it('should broadcast stopTyping event to other clients', (done) => {
-    const clientSocket2 = ioClient(`http://localhost:5001`);
-
-    clientSocket2.on('stopTyping', (user) => {
-      expect(user).toBe('Bob');
-      clientSocket2.disconnect();
-      done();
-    });
-
-    setTimeout(() => {
-      clientSocket.emit('stopTyping', { sender: 'Bob' });
-    }, 100);
   });
 });

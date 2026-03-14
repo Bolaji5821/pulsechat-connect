@@ -1,35 +1,39 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
-import { UserProvider } from "@/context/UserContext";
 import Chat from "@/pages/Chat";
 
-// Mock useChat hook
+// Mock hooks
 const mockSendMessage = vi.fn();
-const mockEmitTyping = vi.fn();
+const mockMarkAsRead = vi.fn();
 
-vi.mock("@/hooks/useChat", () => ({
-  useChat: () => ({
-    messages: [
-      { id: "1", sender: "Alice", text: "Hello!", timestamp: new Date().toISOString() },
-      { id: "2", sender: "TestUser", text: "Hi there!", timestamp: new Date().toISOString() },
-    ],
+vi.mock("@/hooks/useSocket", () => ({
+  useSocket: () => ({
+    socket: { emit: vi.fn(), on: vi.fn(), off: vi.fn() },
     connected: true,
-    loading: false,
-    error: null,
-    typingUsers: [],
-    newMessageId: null,
-    sendMessage: mockSendMessage,
-    emitTyping: mockEmitTyping,
+    reconnecting: false,
   }),
 }));
 
-// Mock navigate
-const mockNavigate = vi.fn();
-vi.mock("react-router-dom", async () => {
-  const actual = await vi.importActual("react-router-dom");
-  return { ...actual, useNavigate: () => mockNavigate };
-});
+vi.mock("@/hooks/useMessages", () => ({
+  useMessages: (socket: any, username: string, currentConversationId: number | null) => ({
+    messages: currentConversationId ? [
+      { id: "1", sender: "Alice", receiver: "TestUser", text: "Hello!", status: "read", created_at: new Date().toISOString() },
+      { id: "2", sender: "TestUser", receiver: "Alice", text: "Hi there!", status: "sent", created_at: new Date().toISOString() },
+    ] : [],
+    conversations: [
+      { id: 1, user_a: "Alice", user_b: "TestUser", created_at: new Date().toISOString() }
+    ],
+    typingUser: null,
+    sendMessage: mockSendMessage,
+    markAsRead: mockMarkAsRead,
+  }),
+}));
+
+// Mock API
+vi.mock("@/api.js", () => ({
+  searchUsers: vi.fn(() => Promise.resolve([])),
+}));
 
 // Mock useUser to return a username
 vi.mock("@/context/UserContext", async () => {
@@ -42,7 +46,7 @@ vi.mock("@/context/UserContext", async () => {
 
 const renderChat = () =>
   render(
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Chat />
     </BrowserRouter>
   );
@@ -52,26 +56,40 @@ describe("Chat", () => {
     vi.clearAllMocks();
   });
 
-  it("renders messages", () => {
+  it("renders empty state initially", () => {
     renderChat();
-    const messages = screen.getAllByTestId("chat-message");
+    expect(screen.getByText(/Select a conversation or enter a username to start chatting/i)).toBeInTheDocument();
+  });
+
+  it("renders messages when a conversation is selected", async () => {
+    renderChat();
+    
+    // Click on Alice in the sidebar
+    const aliceButton = screen.getByText("Alice");
+    fireEvent.click(aliceButton);
+
+    const messages = await screen.findAllByTestId("chat-message");
     expect(messages).toHaveLength(2);
     expect(screen.getByText("Hello!")).toBeInTheDocument();
     expect(screen.getByText("Hi there!")).toBeInTheDocument();
   });
 
-  it("sends message on button click", () => {
+  it("sends message on button click", async () => {
     renderChat();
+    
+    // Select Alice first
+    fireEvent.click(screen.getByText("Alice"));
+
     const input = screen.getByTestId("message-input");
     const button = screen.getByTestId("send-button");
 
     fireEvent.change(input, { target: { value: "New message" } });
     fireEvent.click(button);
 
-    expect(mockSendMessage).toHaveBeenCalledWith("New message");
+    expect(mockSendMessage).toHaveBeenCalledWith("Alice", "New message");
   });
 
-  it("shows sender name for other users", () => {
+  it("shows sender name for other users' messages in sidebar", () => {
     renderChat();
     expect(screen.getByText("Alice")).toBeInTheDocument();
   });

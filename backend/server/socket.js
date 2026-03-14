@@ -1,4 +1,4 @@
-const { db } = require('./db');
+const db = require('./db');
 
 // Map to track connected users and their sockets
 const userSockets = new Map();

@@ -6,13 +6,13 @@ const cors = require('cors');
 const messageRoutes = require('./routes/messages');
 const setupSocket = require('./socket');
 
-const { initDb } = require('./db');
+const db = require('./db');
 
 const app = express();
 const server = http.createServer(app);
 
 // Initialize database
-initDb();
+db.initDb();
 const io = new Server(server, {
   cors: {
     origin: '*',
