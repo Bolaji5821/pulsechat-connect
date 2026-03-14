@@ -10,7 +10,7 @@ export function getSocket(username?: string): Socket {
       autoConnect: false,
       query: username ? { username } : {}
     });
-  } else if (username && socket.io.opts.query && (socket.io.opts.query as any).username !== username) {
+  } else if (username && socket.io.opts.query && (socket.io.opts.query as Record<string, string>).username !== username) {
     // If username changed, disconnect and reconnect with new username
     socket.disconnect();
     socket = io(SOCKET_URL, { 
