@@ -41,7 +41,7 @@ A real-time 1-to-1 chat application built with React, Node.js, Socket.io, and SQ
    ```
 
 3. **Access the application**:
-   - Frontend: `http://localhost:5173`
+   - Frontend: `http://localhost:8080`
    - Backend API: `http://localhost:3001`
 
 ### Local Development
