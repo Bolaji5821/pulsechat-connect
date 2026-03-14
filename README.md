@@ -78,3 +78,7 @@ PORT=3001
 ```text
 VITE_API_URL=http://localhost:3001
 ```
+
+## GitHub Actions Proof
+
+![GitHub Actions Passing](./git_action.jpg)
