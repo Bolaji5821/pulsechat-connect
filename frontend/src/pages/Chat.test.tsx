@@ -16,7 +16,7 @@ vi.mock("@/hooks/useSocket", () => ({
 }));
 
 vi.mock("@/hooks/useMessages", () => ({
-  useMessages: (socket: any, username: string, currentConversationId: number | null) => ({
+  useMessages: (_socket: unknown, _username: string, currentConversationId: number | null) => ({
     messages: currentConversationId ? [
       { id: "1", sender: "Alice", receiver: "TestUser", text: "Hello!", status: "read", created_at: new Date().toISOString() },
       { id: "2", sender: "TestUser", receiver: "Alice", text: "Hi there!", status: "sent", created_at: new Date().toISOString() },
