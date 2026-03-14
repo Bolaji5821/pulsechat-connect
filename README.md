@@ -1,73 +1,80 @@
-# Welcome to your Lovable project
+# PulseChat - Kairos Nexus Challenge
 
-## Project info
+A real-time 1-to-1 chat application built with React, Node.js, Socket.io, and SQLite.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- **Real-time Messaging**: Instant message delivery using Socket.io.
+- **Message Delivery States**: Track messages through `sending`, `sent`, `delivered`, and `read`.
+- **Unique Usernames**: Prevents username reuse.
+- **Conversation Model**: True 1-to-1 conversations with history.
+- **Optimistic UI**: Instant feedback when sending messages.
+- **XSS Protection**: Secure rendering of user-generated content.
+- **Modern UI**: Built with React 18, TypeScript, Tailwind CSS, and shadcn/ui.
+- **Dockerized**: Easy setup with Docker Compose.
 
-There are several ways of editing your application.
+## Tech Stack
 
-**Use Lovable**
+- **Frontend**: React, Vite, TypeScript, Tailwind CSS, Framer Motion, TanStack Query.
+- **Backend**: Node.js, Express, Socket.io.
+- **Database**: SQLite (better-sqlite3) with indexing for performance.
+- **Infrastructure**: Docker, Docker Compose.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Setup Instructions
 
-Changes made via Lovable will be committed automatically to this repo.
+### Prerequisites
 
-**Use your preferred IDE**
+- Docker and Docker Compose
+- Node.js (v18 or later) for local development
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Quick Start with Docker
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+1. **Clone the repository**:
+   ```bash
+   git clone <repository-url>
+   cd pulsechat-connect-1
+   ```
 
-Follow these steps:
+2. **Start the entire stack**:
+   ```bash
+   docker-compose up --build
+   ```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+3. **Access the application**:
+   - Frontend: `http://localhost:5173`
+   - Backend API: `http://localhost:3001`
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+### Local Development
 
-# Step 3: Install the necessary dependencies.
-npm i
+1. **Backend Setup**:
+   ```bash
+   cd backend
+   npm install
+   npm run dev
+   ```
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+2. **Frontend Setup**:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+## Key Architecture Decisions
+
+- **Custom Hooks**: Logic is encapsulated in `useSocket`, `useMessages`, and `useChat` for clean components.
+- **Optimistic Updates**: UI updates immediately on message send, then syncs with server confirmation.
+- **Database Indexing**: Indexes on `created_at`, `sender`, and `conversation_id` ensure fast message retrieval.
+- **Socket Lifecycle**: Handles `connect`, `disconnect`, `reconnect`, and `reconnect_attempt` gracefully.
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+```text
+PORT=3001
 ```
 
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Frontend (`frontend/.env`)
+```text
+VITE_API_URL=http://localhost:3001
+```
